@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}CipherForge — Market Comparison &amp; Benchmark Results{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+  <p class="eyebrow">MEASURED BENCHMARK &amp; MARKET ANALYSIS</p>
+  <h1>How CipherForge compares to existing products in the market.</h1>
+  <p class="hero-sub">
+    Every percentage below is computed directly by running <code>benchmarks/stress_benchmark.py</code>
+    against real engines on a reproducible {{ benchmark.dataset_size if benchmark else 500 }}-password unseen holdout test suite.
+  </p>
+</section>
+
+{% if benchmark %}
+<!-- KPI Gains Strip -->
+<section class="kpi-grid" aria-label="Improvement percentages">
+  {% for imp in benchmark.improvements_vs_baselines %}
+  <article class="card kpi-card">
+    <span class="muted small">vs {{ imp.baseline }}</span>
+    <div class="kpi-num">+{{ imp.accuracy_point_gain }}<small> pp</small></div>
+    <p class="kpi-sub">
+      <strong>+{{ imp.accuracy_relative_gain_pct }}%</strong> relative accuracy gain<br>
+      Weak recall <strong>+{{ imp.weak_recall_point_gain }} pp</strong> ·
+      False-Strong risk <strong>-{{ imp.false_accept_reduction_pct }} pp</strong>
+    </p>
+  </article>
+  {% endfor %}
+</section>
+
+<!-- Bar Charts: Accuracy, Weak Recall, False-Strong Risk -->
+<section class="card">
+  <div class="card-head">
+    <h2>Live Measured Engine Benchmark (n = {{ benchmark.dataset_size }})</h2>
+    <span class="muted small">Generated: {{ benchmark.generated_at[:19].replace('T', ' ') }} UTC</span>
+  </div>
+  <p class="muted small">{{ benchmark.dataset_note }}</p>
+
+  <div class="bench-bars">
+    {% for eng in benchmark.engines %}
+    <div class="bench-group">
+      <div class="bench-head">
+        <strong>{{ eng.name }}</strong>
+        <span class="muted small">Avg latency: {{ eng.latency_per_pwd_ms }} ms/pwd</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Accuracy</span>
+        <div class="bar-track"><div class="bar-fill bar-acc {% if 'CipherForge' in eng.name %}bar-ours{% endif %}" style="width: {{ eng.accuracy_pct }}%"></div></div>
+        <span class="bar-val">{{ eng.accuracy_pct }}%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Weak Recall</span>
+        <div class="bar-track"><div class="bar-fill bar-rec {% if 'CipherForge' in eng.name %}bar-ours{% endif %}" style="width: {{ eng.weak_detection_recall_pct }}%"></div></div>
+        <span class="bar-val">{{ eng.weak_detection_recall_pct }}%</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">False-Strong Risk</span>
+        <div class="bar-track"><div class="bar-fill bar-risk" style="width: {{ eng.false_accept_strong_pct }}%"></div></div>
+        <span class="bar-val">{{ eng.false_accept_strong_pct }}%</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- Detailed Category Breakdown Table -->
+<section class="card">
+  <h2>Per-Category Accuracy Breakdown (%)</h2>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Engine</th>
+          <th>Common Weak</th>
+          <th>Unseen Mutated</th>
+          <th>Personal Context</th>
+          <th>Keyboard / Seq</th>
+          <th>Date / Seasonal</th>
+          <th>Borderline Med.</th>
+          <th>Strong Passphrase</th>
+          <th>Strong Random</th>
+          <th>F1 Score</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for eng in benchmark.engines %}
+        <tr class="{% if 'CipherForge' in eng.name %}row-highlight{% endif %}">
+          <td><strong>{{ eng.name }}</strong></td>
+          <td>{{ eng.category_accuracy_pct.get('common_weak', 0) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('unseen_mutated_weak', eng.category_accuracy_pct.get('mutated_weak', 0)) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('personal_context_weak', eng.category_accuracy_pct.get('personal_context', 0)) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('keyboard_seq_repeat', eng.category_accuracy_pct.get('keyboard_seq', 0)) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('date_seasonal_weak', 0) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('borderline_medium', eng.category_accuracy_pct.get('borderline', 0)) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('strong_passphrase', 0) }}%</td>
+          <td>{{ eng.category_accuracy_pct.get('strong_random', 0) }}%</td>
+          <td><strong>{{ eng.weak_f1_pct }}%</strong></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="card">
+  <p>Benchmark results not generated yet. Run <code>python benchmarks/benchmark_comparison.py</code> to generate real metrics.</p>
+</section>
+{% endif %}
+
+<!-- Market Feature Comparison Matrix -->
+<section class="card">
+  <h2>Feature Comparison Against Existing Market Products</h2>
+  <p class="muted small">Qualitative capability matrix based on publicly documented features of widely used password-checking tools.</p>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Capability</th>
+          <th>Basic Form Regex</th>
+          <th>PasswordMeter.com</th>
+          <th>Dropbox zxcvbn</th>
+          <th>Bitwarden / 1Password Meter</th>
+          <th>Have I Been Pwned</th>
+          <th class="col-ours">CipherForge Hybrid (Ours)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Zero-knowledge local evaluation</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="partial">Prefix only</td><td class="yes col-ours">Yes (Default)</td></tr>
+        <tr><td>L33tspeak / mutation normalization</td><td class="no">No</td><td class="no">No</td><td class="partial">Partial</td><td class="partial">Partial</td><td class="no">No</td><td class="yes col-ours">Yes (Blocklist + Rules)</td></tr>
+        <tr><td>Spatial keyboard-walk detection</td><td class="no">No</td><td class="partial">Basic</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td class="yes col-ours">Yes (Fwd + Rev)</td></tr>
+        <tr><td>Personal-context check (name/email/year)</td><td class="no">No</td><td class="no">No</td><td class="partial">API param</td><td class="no">No</td><td class="no">No</td><td class="yes col-ours">Yes (Built-in UI)</td></tr>
+        <tr><td>k-Anonymity breach database check</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes (Paid/Ext)</td><td class="yes">Yes</td><td class="yes col-ours">Yes (Free, opt-in)</td></tr>
+        <tr><td>4-tier attack crack-time estimate</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="partial">Basic</td><td class="no">No</td><td class="yes col-ours">Yes</td></tr>
+        <tr><td>NIST / OWASP / PCI-DSS policy matrix</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes col-ours">Yes (4 standards)</td></tr>
+        <tr><td>Built-in CSPRNG password &amp; passphrase gen</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td class="no">No</td><td class="yes col-ours">Yes (Random + Diceware)</td></tr>
+        <tr><td>Anonymized security awareness dashboard</td><td class="no">No</td><td class="no">No</td><td class="no">No</td><td class="partial">Enterprise</td><td class="no">No</td><td class="yes col-ours">Yes (SQLite, no PII)</td></tr>
+        <tr><td>Open-source &amp; self-hostable Flask app</td><td class="partial">Varies</td><td class="no">No</td><td class="yes">Library only</td><td class="partial">Bitwarden</td><td class="partial">API only</td><td class="yes col-ours">Yes (Full App)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

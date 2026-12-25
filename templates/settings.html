@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}CipherForge — Settings{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+  <p class="eyebrow">APPLICATION PREFERENCES</p>
+  <h1>Settings</h1>
+  <p class="hero-sub">Stored per anonymous session in SQLite <code>application_settings</code>.</p>
+</section>
+
+<section class="card narrow-card">
+  {% if saved %}
+  <div class="alert-success" role="status">Preferences saved securely.</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('settings') }}" class="settings-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-field">
+      <label for="themeSelect"><strong>Color Theme</strong></label>
+      <select id="themeSelect" name="theme">
+        <option value="Dark" {% if app_settings.theme == 'Dark' %}selected{% endif %}>Dark (Obsidian Copper &amp; Sage)</option>
+        <option value="Light" {% if app_settings.theme == 'Light' %}selected{% endif %}>Light (Warm Sand &amp; Terracotta)</option>
+      </select>
+    </div>
+
+    <label class="toggle-field">
+      <input type="checkbox" name="show_suggestions" value="true" {% if app_settings.show_suggestions %}checked{% endif %}>
+      <span>
+        <strong>Show Improvement Suggestions</strong>
+        <small class="muted">Display prioritized remediation tips below the meter.</small>
+      </span>
+    </label>
+
+    <label class="toggle-field">
+      <input type="checkbox" name="enable_password_generator" value="true" {% if app_settings.enable_password_generator %}checked{% endif %}>
+      <span>
+        <strong>Enable CSPRNG Generator</strong>
+        <small class="muted">Show the random password and Diceware passphrase generator.</small>
+      </span>
+    </label>
+
+    <label class="toggle-field">
+      <input type="checkbox" name="save_anonymous_history" value="true" {% if app_settings.save_anonymous_history %}checked{% endif %}>
+      <span>
+        <strong>Auto-save Anonymous API Metadata</strong>
+        <small class="muted">When using Python Hybrid API mode, save length/score/flags only (never the password).</small>
+      </span>
+    </label>
+
+    <button type="submit" class="btn btn-primary">Save Preferences</button>
+  </form>
+</section>
+{% endblock %}

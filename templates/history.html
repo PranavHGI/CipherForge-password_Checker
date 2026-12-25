@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}CipherForge — Anonymous Security Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+  <p class="eyebrow">ANONYMIZED METADATA ONLY</p>
+  <h1>Security Awareness Dashboard</h1>
+  <p class="hero-sub">
+    Displays aggregate session metadata only (length, score, boolean flags).
+    <strong>No plaintext passwords, encrypted passwords, or password hashes are ever stored.</strong>
+  </p>
+</section>
+
+<section class="kpi-grid">
+  <article class="card kpi-card">
+    <span class="muted small">Checks Recorded</span>
+    <div class="kpi-num">{{ summary.total }}</div>
+    <p class="kpi-sub">Opt-in anonymous records</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="muted small">Weak / Medium / Strong</span>
+    <div class="kpi-num">{{ summary.counts['Weak'] }} / {{ summary.counts['Medium'] }} / {{ summary.counts['Strong'] }}</div>
+    <p class="kpi-sub">Distribution in current session</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="muted small">Average Length</span>
+    <div class="kpi-num">{{ summary.avg_length }}<small> chars</small></div>
+    <p class="kpi-sub">NIST recommends ≥15 chars</p>
+  </article>
+  <article class="card kpi-card">
+    <span class="muted small">Average Score</span>
+    <div class="kpi-num">{{ summary.avg_score }}<small>/100</small></div>
+    <p class="kpi-sub">{{ summary.common_hits }} common · {{ summary.pattern_hits }} patterned</p>
+  </article>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Recent Anonymous Records</h2>
+    {% if records %}
+    <button id="clearHistoryBtn" type="button" class="btn btn-danger-ghost">Clear Session History</button>
+    {% endif %}
+  </div>
+  {% if records %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Length</th>
+          <th>Classes (U/L/N/S)</th>
+          <th>Common?</th>
+          <th>Pattern?</th>
+          <th>Entropy</th>
+          <th>Score</th>
+          <th>Strength</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>{{ r.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+          <td>{{ r.password_length }}</td>
+          <td>
+            {{ 'U' if r.has_uppercase else '·' }} /
+            {{ 'L' if r.has_lowercase else '·' }} /
+            {{ 'N' if r.has_number else '·' }} /
+            {{ 'S' if r.has_special_char else '·' }}
+          </td>
+          <td>{{ 'Yes' if r.is_common else 'No' }}</td>
+          <td>{{ 'Yes' if r.has_pattern else 'No' }}</td>
+          <td>{{ '%.1f'|format(r.entropy_bits) }} bits</td>
+          <td>{{ r.score }}/100</td>
+          <td><span class="badge badge-{{ r.strength_level|lower }}">{{ r.strength_level }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No anonymous records yet. Enable auto-saving in Settings or click <strong>Save Anonymous Stats</strong> on the Checker page.</p>
+  {% endif %}
+</section>
+{% endblock %}

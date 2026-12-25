@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-theme="{{ app_settings.theme|lower }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>{% block title %}CipherForge — Password Strength Checker{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true">CF</span>
+        <span class="brand-text">
+          <strong>CipherForge</strong>
+          <small>Zero-Knowledge Analyzer</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="{{ url_for('index') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">Checker</a>
+        <a href="{{ url_for('compare') }}" class="{% if request.endpoint == 'compare' %}active{% endif %}">Compare &amp; Benchmark</a>
+        <a href="{{ url_for('history') }}" class="{% if request.endpoint == 'history' %}active{% endif %}">Dashboard</a>
+        <a href="{{ url_for('about') }}" class="{% if request.endpoint == 'about' %}active{% endif %}">Architecture</a>
+        <a href="{{ url_for('settings') }}" class="{% if request.endpoint == 'settings' %}active{% endif %}">Settings</a>
+      </nav>
+      <div class="header-actions">
+        <span class="privacy-pill" title="Password evaluation happens locally in your browser by default">
+          <span class="dot" aria-hidden="true"></span> Local-Only Mode
+        </span>
+        <button id="themeToggle" type="button" class="btn-icon" aria-label="Toggle color theme" title="Toggle light or dark theme">
+          <span id="themeIcon">{% if app_settings.theme == 'Light' %}☾{% else %}☀{% endif %}</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>Privacy Guarantee:</strong> Entered passwords are evaluated in-browser and are <strong>never</strong> stored, logged, or transmitted.
+        Database blocklist holds <strong>{{ blocklist_count }}</strong> SHA-256 metadata hashes only.
+      </p>
+      <p class="footer-meta">Aligned with NIST SP 800-63B &amp; OWASP ASVS L2 guidance · Educational indicative scoring</p>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/analyzer_engine.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

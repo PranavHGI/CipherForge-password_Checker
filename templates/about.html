@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}CipherForge — Architecture &amp; Security Principles{% endblock %}
+
+{% block content %}
+<section class="hero compact">
+  <p class="eyebrow">DOCUMENTATION &amp; SECURITY MODEL</p>
+  <h1>Architecture, Privacy &amp; OWASP/NIST Alignment</h1>
+  <p class="hero-sub">Built to demonstrate real-world authentication security fundamentals without compromising user secrets.</p>
+</section>
+
+<div class="two-col">
+  <section class="card">
+    <h2>Hybrid Evaluation Pipeline</h2>
+    <ol class="clean-steps">
+      <li><strong>Zero-Knowledge Client Layer:</strong> JavaScript evaluates passwords locally so zero raw credentials leave the browser by default.</li>
+      <li><strong>Blocklist &amp; L33tspeak Normalizer:</strong> Converts mutations (<code>@→a</code>, <code>0→o</code>, <code>1→i</code>, <code>$→s</code>) and checks against known weak digests.</li>
+      <li><strong>Spatial &amp; Context Pattern Engine:</strong> Flags repeated chars/chunks, ascending/descending sequences, QWERTY/AZERTY walks (forward &amp; reverse), years/dates, and personal info.</li>
+      <li><strong>Entropy + zxcvbn Hybrid Scoring:</strong> Blends Shannon/pool entropy with real <code>zxcvbn</code> guessability estimation and enforces hard risk caps on critical flaws.</li>
+      <li><strong>Optional HIBP k-Anonymity Check:</strong> Computes SHA-1 locally and transmits only the <strong>first 5 hex characters</strong> to query compromised datasets safely.</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>Database Schema (Zero Passwords)</h2>
+    <ul class="clean-list">
+      <li><code>common_passwords</code> — SHA-256 hash, category, risk level, source. Used solely for blocklist indexing.</li>
+      <li><code>analysis_history</code> — Anonymous <code>session_id</code>, length, boolean character flags, entropy, score, strength label, timestamp. <strong>No password column exists.</strong></li>
+      <li><code>application_settings</code> — Per-session theme, suggestions, generator, and opt-in history preferences.</li>
+    </ul>
+    <h3>Security Headers Enforced</h3>
+    <ul class="clean-list">
+      <li><code>Content-Security-Policy</code> (no inline scripts, strict <code>connect-src</code>)</li>
+      <li><code>X-Content-Type-Options: nosniff</code> &amp; <code>X-Frame-Options: DENY</code></li>
+      <li><code>Referrer-Policy: no-referrer</code></li>
+      <li><code>Cache-Control: no-store</code> on all <code>/analyze</code> &amp; <code>/api/*</code> routes</li>
+      <li>CSRF token validation on state-changing settings updates</li>
+    </ul>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Limitations &amp; Responsible Disclosure</h2>
+  <p class="muted">
+    The 0–100 score and crack-time estimates are indicative educational metrics, not mathematical guarantees against future hardware or bespoke cracking dictionaries.
+    Always pair strong unique passwords with a reputable password manager and multi-factor authentication (MFA/WebAuthn).
+  </p>
+</section>
+{% endblock %}

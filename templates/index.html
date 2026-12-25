@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block title %}CipherForge — Hybrid Password Strength Checker{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">NIST SP 800-63B &amp; OWASP ASVS L2 ALIGNED</p>
+    <h1>Check password resilience without exposing a single character.</h1>
+    <p class="hero-sub">
+      Real-time client-side analysis combining l33tspeak mutation checks, keyboard-walk detection,
+      personal-context screening, effective entropy, 4-tier crack-time estimates, and optional HIBP k-anonymity breach lookup.
+    </p>
+  </div>
+</section>
+
+<div class="checker-grid" data-show-suggestions="{{ 'true' if app_settings.show_suggestions else 'false' }}" data-save-history="{{ 'true' if app_settings.save_anonymous_history else 'false' }}" data-csrf="{{ csrf_token }}">
+  <!-- Primary Checker Panel -->
+  <section class="card checker-card" aria-labelledby="checker-heading">
+    <div class="card-head">
+      <h2 id="checker-heading">Password Evaluator</h2>
+      <div class="mode-toggle" role="group" aria-label="Evaluation mode">
+        <button type="button" class="chip active" id="modeLocal" data-mode="local" title="Zero network calls — runs 100% in JavaScript">Browser (Zero-Knowledge)</button>
+        <button type="button" class="chip" id="modeServer" data-mode="server" title="Runs full Python zxcvbn hybrid engine via POST /analyze (never logged or stored)">Python Hybrid API</button>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <label for="passwordInput" class="sr-only">Enter password to analyze</label>
+      <input
+        id="passwordInput"
+        type="password"
+        autocomplete="new-password"
+        spellcheck="false"
+        placeholder="Type or paste a password / passphrase..."
+        maxlength="256"
+      >
+      <button id="toggleVisibility" type="button" class="btn btn-ghost" aria-label="Show password">Show</button>
+      <button id="clearInput" type="button" class="btn btn-ghost" aria-label="Clear password">Clear</button>
+      <button id="analyzeBtn" type="button" class="btn btn-primary" aria-label="Analyze password">Analyze Password</button>
+    </div>
+
+    <!-- Optional Personal Context Drawer -->
+    <details class="context-drawer">
+      <summary>Add optional personal context (name, email prefix, birth year)</summary>
+      <p class="muted small">Checked locally to flag targeted guessing. Never stored or sent anywhere in Local-Only mode.</p>
+      <div class="context-grid">
+        <input id="ctxName" type="text" placeholder="First / last name (e.g. rahul)" autocomplete="off">
+        <input id="ctxEmail" type="text" placeholder="Email or username" autocomplete="off">
+        <input id="ctxYear" type="text" placeholder="Birth year / city (e.g. 1998)" autocomplete="off">
+      </div>
+    </details>
+
+    <!-- Strength Meter -->
+    <div class="meter-block" aria-live="polite">
+      <div class="meter-top">
+        <div class="meter-label-wrap">
+          <span class="muted small">Strength Assessment</span>
+          <strong id="strengthBadge" class="badge badge-empty">Empty</strong>
+        </div>
+        <div class="meter-metrics">
+          <span><strong id="scoreValue">0</strong><small>/100</small></span>
+          <span class="divider">·</span>
+          <span><strong id="entropyValue">0.0</strong><small> bits eff.</small></span>
+        </div>
+      </div>
+      <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="meterTrack">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+      <p id="validationNote" class="muted small">Enter a password above. Nothing leaves your device unless you switch to the Python API or click Breach Check.</p>
+    </div>
+
+    <!-- Character Signals -->
+    <div class="signals-grid" aria-label="Character and security checks">
+      <div class="signal-item" id="sigLength"><span class="sig-dot"></span><span>Length: <strong id="valLength">0</strong> chars</span></div>
+      <div class="signal-item" id="sigUpper"><span class="sig-dot"></span><span>Uppercase (A–Z)</span></div>
+      <div class="signal-item" id="sigLower"><span class="sig-dot"></span><span>Lowercase (a–z)</span></div>
+      <div class="signal-item" id="sigDigit"><span class="sig-dot"></span><span>Numbers (0–9)</span></div>
+      <div class="signal-item" id="sigSymbol"><span class="sig-dot"></span><span>Symbols (!@#…)</span></div>
+      <div class="signal-item" id="sigCommon"><span class="sig-dot"></span><span id="valCommon">Common Blocklist</span></div>
+    </div>
+
+    <!-- Action Bar: Breach Check + Save Metadata -->
+    <div class="action-bar">
+      <button id="checkBreachBtn" type="button" class="btn btn-secondary">
+        Check Breach Database (HIBP k-Anonymity)
+      </button>
+      <button id="saveMetaBtn" type="button" class="btn btn-ghost" title="Save only anonymous stats (length, score, flags) — never the password">
+        Save Anonymous Stats
+      </button>
+    </div>
+    <div id="breachResult" class="breach-box hidden" role="status" aria-live="polite"></div>
+
+    <!-- Detected Patterns -->
+    <div id="patternsSection" class="sub-panel hidden">
+      <h3>Detected Weaknesses &amp; Patterns</h3>
+      <ul id="patternsList" class="issue-list"></ul>
+    </div>
+
+    <!-- Suggestions -->
+    <div id="suggestionsSection" class="sub-panel {% if not app_settings.show_suggestions %}hidden{% endif %}">
+      <h3>Actionable Recommendations</h3>
+      <ul id="suggestionsList" class="suggestion-list">
+        <li class="sug-item sug-info">
+          <strong>Start typing to receive real-time guidance</strong>
+          <span>Long, unpredictable passphrases outperform short passwords stuffed with symbols.</span>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Right Column: Crack Times, Policy Matrix, Generator -->
+  <div class="side-stack">
+    <!-- Crack Time Estimates -->
+    <section class="card" aria-labelledby="crack-heading">
+      <h2 id="crack-heading">Estimated Time to Crack</h2>
+      <p class="muted small">Indicative resistance across four real-world attacker models.</p>
+      <div class="crack-list" id="crackList">
+        <div class="crack-row"><span>Online (throttled · 100/hr)</span><strong>—</strong></div>
+        <div class="crack-row"><span>Online (unthrottled · 10/s)</span><strong>—</strong></div>
+        <div class="crack-row"><span>Offline slow (Argon2/bcrypt · 10k/s)</span><strong>—</strong></div>
+        <div class="crack-row"><span>Offline fast GPU (MD5/SHA-1 · 100B/s)</span><strong>—</strong></div>
+      </div>
+    </section>
+
+    <!-- Policy Compliance Matrix -->
+    <section class="card" aria-labelledby="policy-heading">
+      <h2 id="policy-heading">Policy Compliance Matrix</h2>
+      <div class="policy-list" id="policyList">
+        <div class="policy-row"><span>NIST SP 800-63B</span><span class="pill pill-muted">Waiting</span></div>
+        <div class="policy-row"><span>OWASP ASVS L2</span><span class="pill pill-muted">Waiting</span></div>
+        <div class="policy-row"><span>Enterprise Legacy</span><span class="pill pill-muted">Waiting</span></div>
+        <div class="policy-row"><span>PCI-DSS 4.0</span><span class="pill pill-muted">Waiting</span></div>
+      </div>
+    </section>
+
+    <!-- CSPRNG Generator -->
+    {% if app_settings.enable_password_generator %}
+    <section class="card" aria-labelledby="gen-heading">
+      <div class="card-head">
+        <h2 id="gen-heading">Secure Generator</h2>
+        <div class="mode-toggle">
+          <button type="button" class="chip active" id="genModeRandom">Random</button>
+          <button type="button" class="chip" id="genModePhrase">Passphrase</button>
+        </div>
+      </div>
+
+      <div id="genRandomOpts" class="gen-opts">
+        <label class="range-label">
+          <span>Length: <strong id="genLenLabel">20</strong></span>
+          <input id="genLen" type="range" min="12" max="48" value="20">
+        </label>
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="genUpper" checked> A–Z</label>
+          <label><input type="checkbox" id="genLower" checked> a–z</label>
+          <label><input type="checkbox" id="genDigits" checked> 0–9</label>
+          <label><input type="checkbox" id="genSymbols" checked> !@#</label>
+          <label><input type="checkbox" id="genNoAmbig"> No ambiguous</label>
+        </div>
+      </div>
+
+      <div id="genPhraseOpts" class="gen-opts hidden">
+        <label class="range-label">
+          <span>Words: <strong id="genWordsLabel">4</strong></span>
+          <input id="genWords" type="range" min="3" max="7" value="4">
+        </label>
+        <div class="checkbox-row">
+          <label>Sep:
+            <select id="genSep">
+              <option value="-">-</option>
+              <option value="_">_</option>
+              <option value=".">.</option>
+              <option value=" ">space</option>
+            </select>
+          </label>
+          <label><input type="checkbox" id="genCap" checked> Capitalize</label>
+          <label><input type="checkbox" id="genNum" checked> Add digits</label>
+        </div>
+      </div>
+
+      <div class="gen-output-row">
+        <input id="genOutput" type="text" readonly placeholder="Click generate..." aria-label="Generated secure password">
+        <button id="genCopyBtn" type="button" class="btn btn-ghost">Copy</button>
+      </div>
+      <div class="action-bar">
+        <button id="genBtn" type="button" class="btn btn-primary">Generate Secure Password</button>
+        <button id="genUseBtn" type="button" class="btn btn-secondary">Test in Checker</button>
+      </div>
+      <p id="genStatus" class="muted small"></p>
+    </section>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Quick Sample Chips -->
+<section class="card samples-card">
+  <div class="card-head">
+    <h3>Try Educational Examples</h3>
+    <span class="muted small">Click any sample to see why naive composition rules fail vs. CipherForge.</span>
+  </div>
+  <div class="sample-chips">
+    <button type="button" class="sample-btn" data-sample="123456">123456</button>
+    <button type="button" class="sample-btn" data-sample="P@ssw0rd!">P@ssw0rd!</button>
+    <button type="button" class="sample-btn" data-sample="Rahul@1998">Rahul@1998</button>
+    <button type="button" class="sample-btn" data-sample="1qaz2wsx!A">1qaz2wsx!A</button>
+    <button type="button" class="sample-btn" data-sample="River!Cloud7Garden">River!Cloud7Garden</button>
+    <button type="button" class="sample-btn" data-sample="obsidian-kettle-prism-83-voyage">obsidian-kettle-prism-83-voyage</button>
+  </div>
+</section>
+{% endblock %}
